@@ -62,7 +62,7 @@ make benchmarks
 ## Running Individual Benchmarks
 
 ```bash
-./benchmark_media.sh -m <media_file> [-n <num_streams>] [-i <duration>] [-t <cores>]
+./benchmark_media.sh -m <media_file> [-n <num_streams>] [-i <duration>] [-t <cores>] [-d <GPU.N>]
 ```
 
 **Parameters:**
@@ -70,9 +70,11 @@ make benchmarks
 - `-n` Number of parallel decode streams (default: 1)
 - `-i` Duration in seconds (default: 120)
 - `-t` Core pinning (optional)
+- `-d` GPU to use, e.g. `GPU.1` for the second render node (optional; default: all GPUs visible)
 
 **Examples:**
 ```bash
 ./benchmark_media.sh -m bears_1080.h265 -n 8 -i 120
 ./benchmark_media.sh -m bears_4k.h264 -n 1 -i 60 -t ecore
+./benchmark_media.sh -m bears_1080.h265 -n 8 -d GPU.1
 ```

@@ -22,19 +22,21 @@ MediaFile=""
 NumStreams=1
 Duration=120
 Taskset="none"
+Device=""
 
 # Help message
 usage()
 {
     echo "
 Usage:
-benchmark_media.sh -m <media_file> [-n <num_streams>] [-i <duration_seconds>] [-t <taskset>]
+benchmark_media.sh -m <media_file> [-n <num_streams>] [-i <duration_seconds>] [-t <taskset>] [-d <GPU.N>]
 
 Options:
   -m <file>       Media filename (e.g. bears_1080.h265) or absolute path
   -n <streams>    Number of parallel decode streams (default: 1)
   -i <seconds>    Benchmark duration per run (default: 120)
   -t <taskset>    Core pinning (pcore, ecore, lpecore, nopin, or core list)
+  -d <GPU.N>      Run on the Nth GPU (render nodes in order; default: all visible)
 
 Example:
 benchmark_media.sh -m bears_1080.h265 -n 8 -i 120
@@ -45,7 +47,7 @@ benchmark_media.sh -m bears_4k.h265 -n 1 -i 60
 # Command line argument parser
 argparse()
 {
-    while getopts "hm:n:i:t:" arg; do
+    while getopts "hm:n:i:t:d:" arg; do
         case $arg in
             m)
             MediaFile=${OPTARG}
@@ -58,6 +60,9 @@ argparse()
             ;;
             t)
             Taskset=${OPTARG}
+            ;;
+            d)
+            Device=${OPTARG}
             ;;
             h)
             usage; exit 0
@@ -168,10 +173,24 @@ fi
 
 # /dev/dri (GPU/VA)
 if [[ -d /dev/dri ]]; then
-    DockerCommand+=( --device /dev/dri )
+    RenderNodes=( /dev/dri/render* )
+    if [[ -n "${Device}" ]]; then
+        # Expose only the selected GPU so VA-API cannot pick another one
+        GpuIdx="${Device#GPU.}"
+        if ! [[ "${GpuIdx}" =~ ^[0-9]+$ ]] || (( GpuIdx >= ${#RenderNodes[@]} )); then
+            echo "[ Error ] -d ${Device} not found; render nodes: ${RenderNodes[*]}"
+            exit 1
+        fi
+        RenderNodes=( "${RenderNodes[GpuIdx]}" )
+        DockerCommand+=( --device "${RenderNodes[0]}" )
+        CardName="$(ls "/sys/class/drm/$(basename "${RenderNodes[0]}")/device/drm/" 2>/dev/null | grep '^card' | head -1)"
+        [[ -n "${CardName}" ]] && DockerCommand+=( --device "/dev/dri/${CardName}" )
+    else
+        DockerCommand+=( --device /dev/dri )
+    fi
     declare -A _seen_gid_dri=()
-    if compgen -G "/dev/dri/render*" >/dev/null; then
-        for n in /dev/dri/render*; do
+    if [[ -e "${RenderNodes[0]}" ]]; then
+        for n in "${RenderNodes[@]}"; do
             gid="$(stat -c '%g' "$n" 2>/dev/null || true)"
             [[ -n "${gid}" && -z "${_seen_gid_dri[$gid]:-}" ]] && {
                 DockerCommand+=( --group-add "${gid}" )
@@ -206,6 +225,7 @@ LogFile="${ResultsDir}/${Filename}.log"
 echo "[ Info ] Running media decode benchmark"
 echo "[ Info ] Media: ${MediaFile} | Codec: ${CodecDir^^} | Resolution: ${Resolution}"
 echo "[ Info ] Streams: ${NumStreams}"
+echo "[ Info ] Device: ${Device:-all}"
 echo "[ Info ] Duration: ${Duration}s"
 echo ""
 echo "[ Info ] Pipeline: ${Pipeline}"
@@ -267,12 +287,13 @@ echo -e "\n\n"
 # Save results to CSV
 csv_escape() { printf '%s' "$1" | sed 's/"/""/g'; }
 
-CSVLabels="Timestamp,System,Media,Codec,Resolution,Streams,Duration (s),Throughput (fps),Throughput per Stream (fps/#),Theoretical Stream Density,Target FPS,Avg Power (W),Efficiency (FPS/W),Pipeline"
+CSVLabels="Timestamp,System,Device,Media,Codec,Resolution,Streams,Duration (s),Throughput (fps),Throughput per Stream (fps/#),Theoretical Stream Density,Target FPS,Avg Power (W),Efficiency (FPS/W),Pipeline"
 
 printf '%s\n' "${CSVLabels}" > "${ResultsDir}/${Filename}.csv"
-printf '"%s","%s","%s","%s","%s","%s","%s","%s","%s","%s","%s","%s","%s","%s"\n' \
+printf '"%s","%s","%s","%s","%s","%s","%s","%s","%s","%s","%s","%s","%s","%s","%s"\n' \
     "$(csv_escape "${Timestamp}")" \
     "$(csv_escape "${System}")" \
+    "$(csv_escape "${Device:-all}")" \
     "$(csv_escape "${MediaName}")" \
     "$(csv_escape "${Codec}")" \
     "$(csv_escape "${Resolution}")" \
