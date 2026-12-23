@@ -232,7 +232,20 @@ Plots are automatically generated when benchmark completes:
 - **qmassa_charts_*.svg**: Detailed SVG charts (kernel-specific)
 
 
+## Decode Benchmark on a Specific GPU
+
+Use `-d GPU.N` of the media benchmark to run pure decode on one GPU; `GPU.N` is the Nth render node in `/dev/dri`. Run it once per GPU and add up the total throughput.
+
+```bash
+cd ../media-benchmarks
+./benchmark_media.sh -m bears_1080.h265 -n 8 -i 120 -d GPU.0
+./benchmark_media.sh -m bears_1080.h265 -n 8 -i 120 -d GPU.1
+```
+
+The `Device` column in the result CSV identifies the GPU.
+
 ## Related Scripts
 
+- `../media-benchmarks/benchmark_media.sh`: Decode benchmark (`-d GPU.N`)
 - `gpu_monitor.sh`: GPU monitoring utility
 - `../../tools/model-conversion/`: Model conversion tools
