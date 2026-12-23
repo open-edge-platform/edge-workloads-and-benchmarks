@@ -256,6 +256,16 @@ docker run -idt --name edge-workloads-benchmarks-GPU1 \
 
 The card number for each render node can differ per system; check `ls /sys/class/drm/renderD129/device/drm/`.
 
+## Multi-GPU Decode Benchmark
+
+`run_multi_gpu_decode.sh` detects the GPUs in the system, creates one container per GPU (see above), runs the decode pipeline on all GPUs concurrently, then reports per-GPU and total throughput. The number of GPUs is not fixed; it follows the render nodes found in `/dev/dri`.
+
+```bash
+./run_multi_gpu_decode.sh -m bears_1080.h265 -n 8 -i 120
+```
+
+Options: `-m` media file under `collateral/media/<codec>/`, `-n` streams per GPU, `-i` duration in seconds, `-k` keep the containers afterwards. Logs and `summary.csv` are written to `collateral/results/multi-gpu-benchmarks/`.
+
 ## Decode Benchmark on a Specific GPU
 
 Use `-d GPU.N` of the media benchmark to run pure decode on one GPU; `GPU.N` is the Nth render node in `/dev/dri`. Run it once per GPU and add up the total throughput.
