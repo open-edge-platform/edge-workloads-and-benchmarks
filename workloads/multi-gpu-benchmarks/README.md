@@ -232,6 +232,30 @@ Plots are automatically generated when benchmark completes:
 - **qmassa_charts_*.svg**: Detailed SVG charts (kernel-specific)
 
 
+## One Container per GPU
+
+`start_gpu_containers.sh` starts one container per GPU. Each GPU is remapped to `card0`/`renderD128` inside its container, so every container sees a single GPU and the benchmark commands run unchanged with `-d GPU.0`.
+
+```bash
+./start_gpu_containers.sh              # all GPUs: edge-workloads-benchmarks-GPU0, GPU1, ...
+./start_gpu_containers.sh -n 2         # first two GPUs only
+docker exec -it edge-workloads-benchmarks-GPU1 bash
+./start_gpu_containers.sh -r           # remove the containers
+```
+
+The equivalent manual command for the second GPU:
+
+```bash
+docker run -idt --name edge-workloads-benchmarks-GPU1 \
+    --device=/dev/dri/card2:/dev/dri/card0 \
+    --device=/dev/dri/renderD129:/dev/dri/renderD128 \
+    --net=host -u root \
+    -v "$(pwd)":/home/dlstreamer/work \
+    intel/dlstreamer:2026.2.0-ubuntu24 /bin/bash
+```
+
+The card number for each render node can differ per system; check `ls /sys/class/drm/renderD129/device/drm/`.
+
 ## Decode Benchmark on a Specific GPU
 
 Use `-d GPU.N` of the media benchmark to run pure decode on one GPU; `GPU.N` is the Nth render node in `/dev/dri`. Run it once per GPU and add up the total throughput.
