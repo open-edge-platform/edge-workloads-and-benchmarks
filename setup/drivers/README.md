@@ -32,3 +32,6 @@ drivers/
 └── npu/
     └── v1.32.0/                # Downloaded NPU driver packages
 ```
+
+## Multi-Arc GPU Systems
+For platforms with 2, 4, or 8 Intel Arc Pro GPUs, see [MULTI_ARC.md](MULTI_ARC.md).
