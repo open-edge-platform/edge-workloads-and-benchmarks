@@ -1,7 +1,7 @@
 # Multi-Arc GPU Setup
 
 Platform and driver setup for systems with 2, 4, or 8 Intel Arc Pro GPUs (B50, B60, B60 Dual, B70).
-After setup, continue with the [multi-GPU benchmarks](https://github.com/open-edge-platform/edge-workloads-and-benchmarks/pull/44).
+After setup, continue with the [multi-GPU benchmarks](https://github.com/Zjq9409/edge-workloads-and-benchmarks/blob/feat/multi-gpu-benchmark/workloads/multi-gpu-benchmarks/README.md).
 
 ## Validated Configuration
 
